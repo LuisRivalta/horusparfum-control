@@ -9,6 +9,7 @@
 - Specs e planos em `docs/superpowers/` (`aba-fotos`, `kanban-gestao`); `features/GESTAO.md`, `features/ANUNCIOS.md`, BANCO e HANDOFF.
 - Verificação: `npx vitest run` 414/414, `npm run build` OK. Luis aplicou `tarefas.sql`; push feito.
 - Kanban com cores por coluna (vermelho/amarelo/verde) e prioridade Alta/Média/Baixa que ordena a coluna sozinha (`ordemNoGrupo` em `lib/kanban.ts`); migration `20261125120000_tarefas_prioridade.sql`. Suíte 421/421, build OK.
+- Faixa colorida passou para dentro da coluna em vez de borda grossa (cb9e748).
 
 ### Pendente
 - Luis: aplicar `supabase/migrations/20261125120000_tarefas_prioridade.sql` e rodar `supabase/checks/20261125120000_tarefas_prioridade_check.sql` (esperado "prioridade ok"); depois, push da `main`.
