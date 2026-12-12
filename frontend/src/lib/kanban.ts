@@ -24,7 +24,17 @@ export interface Tarefa {
   status: Status
   prioridade: Prioridade
   ordem: number
+  responsaveis?: string | null // nomes separados por vírgula
+  dificuldade?: Dificuldade | null
 }
+
+export type Dificuldade = 'facil' | 'media' | 'dificil'
+
+export const DIFICULDADES: { valor: Dificuldade; titulo: string }[] = [
+  { valor: 'facil', titulo: 'Fácil' },
+  { valor: 'media', titulo: 'Média' },
+  { valor: 'dificil', titulo: 'Difícil' },
+]
 
 /** Por coluna: Alta em cima; mesma prioridade, pela ordem manual. */
 export function agrupar(ts: Tarefa[]): Record<Status, Tarefa[]> {

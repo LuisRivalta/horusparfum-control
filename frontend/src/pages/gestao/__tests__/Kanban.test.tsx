@@ -55,7 +55,7 @@ describe('Kanban', () => {
     fireEvent.change(screen.getByLabelText('Prazo'), { target: { value: '2026-12-01' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(op('insert')[0]?.args[0]).toEqual(
-      { titulo: 'Postar story', descricao: 'Asad', prazo: '2026-12-01', prioridade: 'media', status: 'a_fazer', ordem: 4 }))
+      { titulo: 'Postar story', descricao: 'Asad', prazo: '2026-12-01', prioridade: 'media', responsaveis: null, dificuldade: null, status: 'a_fazer', ordem: 4 }))
   })
 
   it('Alta fica em cima na coluna e mostra o selo', async () => {
@@ -110,12 +110,12 @@ describe('Kanban', () => {
 
   it('edita e exclui com confirmação', async () => {
     render(<Kanban />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Editar Story Asad' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir Story Asad' })); fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Story Asad Bourbon' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-    await waitFor(() => expect(op('update')[0]?.args[0]).toEqual({ titulo: 'Story Asad Bourbon', descricao: null, prazo: null, prioridade: 'media' }))
+    await waitFor(() => expect(op('update')[0]?.args[0]).toEqual({ titulo: 'Story Asad Bourbon', descricao: null, prazo: null, prioridade: 'media', responsaveis: null, dificuldade: null }))
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Editar Higienizar a loja' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir Higienizar a loja' })); fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Excluir' }))
     expect(op('delete')).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar exclusão' }))
