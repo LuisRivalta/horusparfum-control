@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { Button, Input, Select } from '@/components/shared/FormControls'
 import { Modal } from '@/components/shared/Modal'
 import { Icon } from '@/components/shared/Icon'
+import FlipCard from '@/components/shared/FlipCard'
 import { cn } from '@/lib/utils'
 import { COLUNAS, DIFICULDADES, PRIORIDADES, agrupar, hojeLocal, ordemNoGrupo, situacaoPrazo, type Dificuldade, type Prioridade, type Status, type Tarefa } from '@/lib/kanban'
 
@@ -186,10 +187,11 @@ export function Kanban() {
         {vendo && (
           <div className="space-y-3">
             {/* Cartão que gira: frente = resumo, verso = detalhamento. */}
-            <button type="button" onClick={() => setVirado(!virado)} aria-label={virado ? 'Ver frente' : 'Ver detalhes'}
-              className="block w-full h-72 text-left [perspective:1000px] cursor-pointer">
-              <div className={cn('relative h-full w-full transition-transform duration-500 [transform-style:preserve-3d]', virado && '[transform:rotateY(180deg)]')}>
-                <div className="absolute inset-0 [backface-visibility:hidden] rounded-xl border border-gold-line bg-surface-2 p-5 flex flex-col gap-4">
+            <div className="flex justify-center">
+            <FlipCard width={420} height={320} radius={14} background="var(--color-surface-2)" color="var(--color-text)"
+              ariaLabel="Virar cartão" flipped={virado} onFlipChange={setVirado}
+              front={
+                <div className="h-full rounded-[14px] border border-gold-line p-5 flex flex-col gap-4">
                   <p className="font-mono text-[0.66rem] uppercase tracking-[.28em] text-gold">◆ {COLUNAS.find((c) => c.status === vendo.status)?.titulo}</p>
                   <h3 className="text-lg font-semibold text-text break-words">{vendo.titulo}</h3>
                   <dl className="grid grid-cols-2 gap-3 text-sm mt-auto">
@@ -200,15 +202,16 @@ export function Kanban() {
                     <div><dt className="text-xs text-muted">Dificuldade</dt><dd className="text-text">{DIFICULDADES.find((d) => d.valor === vendo.dificuldade)?.titulo ?? '—'}</dd></div>
                     <div><dt className="text-xs text-muted">Prazo</dt><dd className="text-text">{vendo.prazo ? `${ddmm(vendo.prazo)}/${vendo.prazo.slice(0, 4)}` : '—'}</dd></div>
                   </dl>
-                  <p className="text-[11px] text-faint text-center">Clique para virar</p>
-                </div>
-                <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-xl border border-line bg-surface-2 p-5 flex flex-col gap-3">
+                  <p className="text-[11px] text-faint text-center">Clique ou arraste para virar</p>
+                </div>}
+              back={
+                <div className="h-full rounded-[14px] border border-line p-5 flex flex-col gap-3">
                   <p className="font-mono text-[0.66rem] uppercase tracking-[.28em] text-gold">◆ Detalhamento</p>
                   <p className="text-sm text-text whitespace-pre-line overflow-y-auto flex-1">{vendo.descricao || 'Sem detalhamento.'}</p>
                   <p className="text-[11px] text-faint text-center">Clique para voltar</p>
-                </div>
-              </div>
-            </button>
+                </div>}
+            />
+            </div>
             <div className="flex justify-end">
               <Button onClick={() => { const t = vendo; setVendo(null); abrir(paraForm(t)) }}>Editar</Button>
             </div>
