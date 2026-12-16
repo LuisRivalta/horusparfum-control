@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button, Input, Select } from '@/components/shared/FormControls'
 import { Icon } from '@/components/shared/Icon'
 import { supabase } from '@/lib/supabase'
+import { TAMANHOS_DECANT } from '@/lib/anuncios'
 import { cn } from '@/lib/utils'
 import {
   filtrarLinhas, montarLinhas, paraMarcarTodas,
@@ -86,7 +87,7 @@ export function ControleAnuncios() {
         ml_aberto: aberto.get(x.id) ?? null,
       })))
       const tams = (c.data as { tamanhos_decant: number[] | null } | null)?.tamanhos_decant
-      setTamanhos((tams ?? [2.5, 5, 10]).map(Number))
+      setTamanhos((tams ?? TAMANHOS_DECANT).map(Number))
       setAutomaticas([
         ...a.map((l) => paraMarca(l, 'ml')),
         ...v.map((l) => paraMarca(l)),

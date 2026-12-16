@@ -1,6 +1,6 @@
 # Handoff IA — Estado Atual
 
-> Última atualização: 2026-12-05 (Sessão 74)
+> Última atualização: 2026-12-16 (Sessão 75)
 
 ## O que já foi feito
 
@@ -503,6 +503,9 @@
 - **Controle de anúncios (Sessão 73):** no ar desde 25/11/2026 (migration `20261125100000_anuncio_marcas.sql` aplicada pelo Luis, push feito).
 - **Fotos e Gestão (Sessão 74):** no ar desde 25/11/2026 (migration `20261125110000_tarefas.sql` aplicada pelo Luis, push feito).
 - **Kanban com cores e prioridade (Sessão 74):** commits locais na `main`, **sem push**. ⚠️ Migration `20261125120000_tarefas_prioridade.sql` + check `supabase/checks/20261125120000_tarefas_prioridade_check.sql` **a aplicar antes do push** (sem a coluna, `/gestao` mostra erro ao carregar). Spec `docs/superpowers/specs/2026-11-25-kanban-cores-prioridade-design.md`.
+
+- **Preço de custo e sugerido (Sessão 75):** commit local na `main`, **sem push**. ⚠️ Migration `20261216100000_decant_2ml_anuncios.sql` **a aplicar pelo Luis** (troca 2,5 por 2 ml nos anúncios; independe do push).
+- `preco_referencia` está com o **custo** em 68 dos 101 produtos (53 iguais ao custo, 15 abaixo). A tela de detalhes não usa mais o campo, mas **Registrar venda ainda sugere esse valor**. Decidir com o Luis: limpar o campo ou usar o preço calculado na venda.
 
 ## Decisões pendentes
 

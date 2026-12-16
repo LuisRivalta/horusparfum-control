@@ -86,7 +86,7 @@ export function EstEstoque() {
     setLoading(true)
     setErro(null)
     const [{ data: prods, error: e1 }, { data: cats }, { data: forns }, { data: marcasData }] = await Promise.all([
-      supabase.from('produtos').select('*, categorias(nome), fornecedores(nome), marcas(nome)').gt('estoque_atual', 0),
+      supabase.from('produtos').select('*, categorias(nome), fornecedores(nome), marcas(nome), tipos_produto(vende_decant)').gt('estoque_atual', 0),
       supabase.from('categorias').select('id, nome'),
       supabase.from('fornecedores').select('id, nome'),
       supabase.from('marcas').select('id, nome'),

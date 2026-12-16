@@ -5,6 +5,7 @@ export type TipoAnuncio = 'frasco' | 'decant'
 export interface AlvoAnuncio { tipo: TipoAnuncio; ml: number | null }
 export interface Foto { id: string; url: string; uso: 'frasco' | 'decant'; ordem: number }
 
+export const TAMANHOS_DECANT = [2, 5, 10]
 export const AVISO = 'Aviso: '
 export const AVISO_FOTO_BRANCA = 'Aviso: Confira se a 1ª foto tem fundo branco'
 export const AVISO_SEM_GTIN = 'Aviso: Frasco sem código de barras (perde nota)'

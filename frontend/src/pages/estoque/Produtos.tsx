@@ -88,7 +88,7 @@ export function EstProdutos() {
   async function fetchData() {
     setLoading(true)
     const [{ data: prods }, { data: cats }, { data: forns }, { data: marcasData }, { data: tiposData }] = await Promise.all([
-      supabase.from('produtos').select('*, categorias(nome), fornecedores(nome), marcas(nome)').order('created_at', { ascending: false }),
+      supabase.from('produtos').select('*, categorias(nome), fornecedores(nome), marcas(nome), tipos_produto(vende_decant)').order('created_at', { ascending: false }),
       supabase.from('categorias').select('id, nome'),
       supabase.from('fornecedores').select('id, nome'),
       supabase.from('marcas').select('id, nome').order('nome'),

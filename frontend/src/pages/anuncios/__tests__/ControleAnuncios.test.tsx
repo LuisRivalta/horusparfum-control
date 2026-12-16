@@ -15,7 +15,7 @@ const DADOS: Record<string, unknown> = {
     { id: 'p3', nome: 'Club', estoque_atual: 0, tipos_produto: { vende_decant: false } },
   ],
   frascos_abertos: [],
-  anuncios_config: { tamanhos_decant: [2.5, 5, 10] },
+  anuncios_config: { tamanhos_decant: [2, 5, 10] },
   anuncios: [{ produto_id: 'p2', tipo: 'frasco', ml: null }],
   canal_vinculos: [],
 }
@@ -52,7 +52,7 @@ const m = (produto_id: string, tipo: string, ml: number | null, canal = 'ml') =>
 beforeEach(() => {
   chamadas.length = 0
   erroInsert = null
-  marcas = [m('p2', 'frasco', null), m('p2', 'decant', 2.5), m('p2', 'decant', 5), m('p2', 'decant', 10)]
+  marcas = [m('p2', 'frasco', null), m('p2', 'decant', 2), m('p2', 'decant', 5), m('p2', 'decant', 10)]
 })
 
 const celula = (nome: string) => screen.getByRole('button', { name: new RegExp(`^${nome}:`) }) as HTMLButtonElement
@@ -64,7 +64,7 @@ describe('ControleAnuncios', () => {
     expect(await screen.findByText('Asad')).toBeInTheDocument()
     expect(screen.getByText('Khamrah')).toBeInTheDocument()
     expect(screen.getByText('Club')).toBeInTheDocument()
-    for (const h of ['Frasco', '2,5 ml', '5 ml', '10 ml']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
+    for (const h of ['Frasco', '2 ml', '5 ml', '10 ml']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
     expect(celula('Club Frasco').getAttribute('aria-label')).toBe('Club Frasco: sem estoque')
     expect(screen.queryByRole('button', { name: /^Club 5 ml/ })).toBeNull()
   })
@@ -105,7 +105,7 @@ describe('ControleAnuncios', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Marcar todas Asad' })).toBeNull())
     expect(inserts()).toEqual([[
       { produto_id: 'p1', canal: 'ml', tipo: 'frasco', ml: null },
-      { produto_id: 'p1', canal: 'ml', tipo: 'decant', ml: 2.5 },
+      { produto_id: 'p1', canal: 'ml', tipo: 'decant', ml: 2 },
       { produto_id: 'p1', canal: 'ml', tipo: 'decant', ml: 5 },
       { produto_id: 'p1', canal: 'ml', tipo: 'decant', ml: 10 },
     ]])

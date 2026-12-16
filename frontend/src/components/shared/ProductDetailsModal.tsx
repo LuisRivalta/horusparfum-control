@@ -4,6 +4,9 @@ import { useAuth } from '@/contexts/AuthContext'
 import { Modal } from './Modal'
 import { Button, Input, Select } from './FormControls'
 import { Icon } from './Icon'
+import { DetalhesPreco } from './DetalhesPreco'
+import { precificar, VARIANTES } from '@/lib/precificacao'
+import { formatBRL } from '@/lib/utils'
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
@@ -17,6 +20,7 @@ export interface Produto {
   nome: string
   volume_ml: number | null
   preco_referencia: number | null
+  custo_medio?: number | null
   categoria_id: string | null
   fornecedor_id: string | null
   marca_id?: string | null
@@ -28,6 +32,7 @@ export interface Produto {
   categorias?: { nome: string } | null
   fornecedores?: { nome: string } | null
   marcas?: { nome: string } | null
+  tipos_produto?: { vende_decant: boolean } | null
 }
 
 interface EstoqueMinimoSugestao {
@@ -69,6 +74,7 @@ export function ProductDetailsModal({
 }: ProductDetailsModalProps) {
   const { user } = useAuth()
   const [editing, setEditing] = useState(false)
+  const [detalhesAbertos, setDetalhesAbertos] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -86,6 +92,8 @@ export function ProductDetailsModal({
     tipo_id: '',
     estoque_minimo: '0',
   })
+
+  useEffect(() => setDetalhesAbertos(false), [open, produto?.id])
 
   useEffect(() => {
     if (!open || !produto) {
@@ -215,6 +223,8 @@ export function ProductDetailsModal({
 
   const estoqueBaixo = produto.estoque_atual < produto.estoque_minimo
   const semEstoque = produto.estoque_atual === 0
+  const custo = Number(produto.custo_medio ?? 0)
+  const sugerido = precificar({ custoMedio: custo, volumeMl: produto.volume_ml }, VARIANTES[0], 'gold_special')
   const removingFromStock = estoqueAction === 'removeFromStock'
   const destructiveLabel = removingFromStock ? 'Remover do estoque' : 'Excluir'
   const confirmTitle = removingFromStock ? 'Remover do estoque?' : 'Excluir produto?'
@@ -258,8 +268,8 @@ export function ProductDetailsModal({
         </form>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="flex gap-6">
-            <div className="w-64 h-64 rounded-xl bg-surface-2 overflow-hidden flex items-center justify-center flex-shrink-0">
+          <div className="flex flex-col sm:flex-row gap-6">
+            <div className="w-64 h-64 mx-auto sm:mx-0 rounded-xl bg-surface-2 overflow-hidden flex items-center justify-center flex-shrink-0">
               {produto.foto_url ? (
                 <img src={produto.foto_url} alt={produto.nome} className="w-full h-full object-cover" />
               ) : (
@@ -304,12 +314,21 @@ export function ProductDetailsModal({
                     error={sugestaoError}
                   />
                 </div>
-                {produto.preco_referencia != null && (
-                  <div>
-                    <div className="text-xs text-muted uppercase tracking-wider mb-0.5">Preço de referência</div>
-                    <div className="font-mono text-text-2">
-                      {produto.preco_referencia.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                    </div>
+                <div className="col-span-full">
+                  <div className="text-xs text-muted uppercase tracking-wider mb-0.5">Preço de custo</div>
+                  <div className="font-mono text-text-2">{custo > 0 ? formatBRL(custo) : 'Sem custo registrado'}</div>
+                </div>
+                <div className="col-span-full">
+                  <div className="text-xs text-muted uppercase tracking-wider mb-0.5">Preço sugerido</div>
+                  <div className="font-mono text-xl text-gold">{sugerido ? formatBRL(sugerido.preco) : '—'}</div>
+                  {sugerido && <div className="text-xs text-muted">Frasco, anúncio Clássico no Mercado Livre</div>}
+                </div>
+                {sugerido && (
+                  <div className="col-span-full">
+                    <Button type="button" variant="secondary" size="sm" aria-expanded={detalhesAbertos}
+                      onClick={() => setDetalhesAbertos((a) => !a)}>
+                      {detalhesAbertos ? 'Fechar detalhes' : 'Abrir detalhes'}
+                    </Button>
                   </div>
                 )}
               </div>
@@ -321,6 +340,11 @@ export function ProductDetailsModal({
               )}
             </div>
           </div>
+
+          {detalhesAbertos && sugerido && (
+            <DetalhesPreco custoMedio={custo} volumeMl={produto.volume_ml}
+              vendeDecant={produto.tipos_produto?.vende_decant ?? true} />
+          )}
 
           <div className="flex justify-between gap-3 mt-2 pt-4 border-t border-line">
             <Button

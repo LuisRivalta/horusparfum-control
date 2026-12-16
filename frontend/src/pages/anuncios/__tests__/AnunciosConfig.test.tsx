@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase', () => ({
     from: (tabela: string) => {
       const dados = tabela === 'canais'
         ? [{ id: 'c1', nome: 'Mercado Livre', ativo: true }]
-        : { id: 1, margem_padrao: 0.6, tipo_padrao: 'gold_special', modelo_descricao: 'x', ia_ativa: true, tamanhos_decant: [2.5, 5, 10], canal_id: 'c1' }
+        : { id: 1, margem_padrao: 0.6, tipo_padrao: 'gold_special', modelo_descricao: 'x', ia_ativa: true, tamanhos_decant: [2, 5, 10], canal_id: 'c1' }
       const b: Record<string, unknown> = {}
       for (const op of ['select', 'eq', 'order', 'single']) b[op] = () => b
       let atualizou = false
@@ -51,7 +51,7 @@ describe('AnunciosConfig', () => {
     await waitFor(() => expect((campo as HTMLInputElement).value).toBe('60'))
     fireEvent.change(campo, { target: { value: '45' } })
     fireEvent.click(screen.getByRole('button', { name: /Salvar/i }))
-    await waitFor(() => expect(updates[0]).toMatchObject({ margem_padrao: 0.45, tamanhos_decant: [2.5, 5, 10] }))
+    await waitFor(() => expect(updates[0]).toMatchObject({ margem_padrao: 0.45, tamanhos_decant: [2, 5, 10] }))
   })
 
   it('aceita margem acima de 100%', async () => {

@@ -82,6 +82,7 @@ Ambas as ações rápidas criam registros na tabela `movimentacoes` automaticame
 
 Ao clicar em um card de produto, abre-se um modal com:
 
+- **Preço de custo** (custo médio) e **Preço sugerido** do frasco (Clássico no Mercado Livre); "Abrir detalhes" mostra a conta do frasco e dos decants de 2, 5 e 10 ml (`lib/precificacao.ts`)
 - Visualização completa dos dados do produto
 - Edição inline dos campos
 - Exclusão com confirmação

@@ -339,4 +339,68 @@ describe('ProductDetailsModal', () => {
       marca_id: 'm2',
     }))
   })
+
+  describe('preços', () => {
+    const abrir = (extra: Partial<Produto> = {}) => render(
+      <ProductDetailsModal
+        open
+        produto={{ ...produto, volume_ml: 105, custo_medio: 319, ...extra }}
+        categorias={[]}
+        fornecedores={[]}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+        onDeleted={vi.fn()}
+      />
+    )
+
+    it('mostra o custo em cima e o preço sugerido do frasco embaixo', async () => {
+      abrir()
+      const custo = screen.getByText('Preço de custo')
+      const sugerido = screen.getByText('Preço sugerido')
+      expect(custo.parentElement).toHaveTextContent('R$ 319,00')
+      expect(sugerido.parentElement).toHaveTextContent('R$ 483,90')
+      expect(custo.compareDocumentPosition(sugerido) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.queryByText('Preço de referência')).not.toBeInTheDocument()
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      await screen.findByText(/sugestao por vendas/i)
+    })
+
+    it('abre os detalhes com frasco e decants de 2, 5 e 10 ml e troca para Premium', async () => {
+      abrir()
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir detalhes' }))
+      for (const h of ['Frasco', '2 ml', '5 ml', '10 ml']) {
+        expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
+      }
+      const linha = () => screen.getByRole('row', { name: /^Preço sugerido/ })
+      for (const p of ['483,90', '32,90', '48,90', '78,90']) expect(linha()).toHaveTextContent(p)
+      fireEvent.click(screen.getByRole('button', { name: 'Premium' }))
+      expect(linha()).toHaveTextContent('513,90')
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar detalhes' }))
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      await screen.findByText(/sugestao por vendas/i)
+    })
+
+    it('sem volume avisa que falta o ml para os decants', async () => {
+      abrir({ volume_ml: null })
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir detalhes' }))
+      expect(screen.getByText(/preencha o volume/i)).toBeInTheDocument()
+      await screen.findByText(/sugestao por vendas/i)
+    })
+
+    it('produto que não vende decant mostra só o frasco', async () => {
+      abrir({ tipos_produto: { vende_decant: false } })
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir detalhes' }))
+      expect(screen.getByRole('columnheader', { name: 'Frasco' })).toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: '5 ml' })).not.toBeInTheDocument()
+      await screen.findByText(/sugestao por vendas/i)
+    })
+
+    it('sem custo registrado não sugere preço nem abre detalhes', async () => {
+      abrir({ custo_medio: null })
+      expect(screen.getByText('Preço de custo').parentElement).toHaveTextContent('Sem custo registrado')
+      expect(screen.getByText('Preço sugerido').parentElement).toHaveTextContent('—')
+      expect(screen.queryByRole('button', { name: 'Abrir detalhes' })).not.toBeInTheDocument()
+      await screen.findByText(/sugestao por vendas/i)
+    })
+  })
 })

@@ -318,7 +318,7 @@ Migration `20261117100000_anuncios_schema.sql`; conferência em `supabase/checks
 
 `produto_fotos`: `id`, `produto_id` (FK → produtos, cascade), `url`, `uso` (`frasco` ou `decant`), `ordem`, `created_at`. Seed: uma linha `frasco`/ordem 0 por produto com `foto_url`.
 
-`anuncios_config` (linha única, `id = 1`): `margem_padrao` numeric(6,4) default 0.6, `tipo_padrao` (`gold_special`/`gold_pro`), `modelo_descricao`, `ia_ativa`, `tamanhos_decant` numeric[] default `{2.5,5,10}`, `canal_id` (FK → canais; seed = canal "Mercado Livre", se existir).
+`anuncios_config` (linha única, `id = 1`): `margem_padrao` numeric(6,4) default 0.6, `tipo_padrao` (`gold_special`/`gold_pro`), `modelo_descricao`, `ia_ativa`, `tamanhos_decant` numeric[] default `{2,5,10}`, `canal_id` (FK → canais; seed = canal "Mercado Livre", se existir).
 
 `anuncios`: `id`, `produto_id` (FK → produtos), `canal_id` (FK → canais, nullable), `tipo` (`frasco`/`decant`), `ml` numeric(6,1) (preenchido se, e só se, `tipo = 'decant'`), `listing_type`, `margem`, `custo_base`, `preco`, `titulo`, `descricao`, `fotos` text[], `status` (`rascunho`, `publicado`, `pausado`, `erro`), `ml_item_id` (único), `permalink`, `erro`, `qualidade_score`, `qualidade_nivel`, `qualidade_em`, `created_at`, `updated_at` (sem trigger; o backend atualiza).
 

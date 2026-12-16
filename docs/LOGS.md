@@ -1,3 +1,17 @@
+## 2026-12-16 - Sessão 75: preço de custo e preço sugerido no detalhe do produto
+
+**Responsável:** Claude + Luis
+
+### O que foi feito
+- Conferida a notinha do pedido nº 6 (5 perfumes): custos e quantidades batem com o sistema.
+- `lib/precificacao.ts`: parâmetros do Mercado Livre passados pelo Luis (insumos, lucro em R$, comissão 14%/19%, tarifa fixa por faixa). Preço = menor valor terminado em ,90 que deixa o lucro desejado. Não desconta o frete grátis (a partir de R$ 79).
+- `ProductDetailsModal`: "Preço de custo" (custo médio) em cima, "Preço sugerido" do frasco (Clássico) embaixo; "Abrir detalhes" mostra `DetalhesPreco` com frasco, 2, 5 e 10 ml e troca Clássico/Premium. No celular a foto fica em cima.
+- Anúncios: 2,5 ml virou 2 ml (`TAMANHOS_DECANT` em `lib/anuncios.ts`), migration `20261216100000_decant_2ml_anuncios.sql`. O kit de 2,5 ml continua em Vendas e Decants.
+
+### Pendente
+- Luis: aplicar a migration no SQL Editor; push da `main`.
+- Decidir o que fazer com `preco_referencia`, que guarda custo em 68 produtos e é sugerido em Registrar venda.
+
 ## 2026-11-25 - Sessão 74: aba Fotos e módulo Gestão (kanban)
 
 **Responsável:** Claude (modo /goal) + Luis

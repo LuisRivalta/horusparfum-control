@@ -8,7 +8,7 @@ import {
   type Marca,
 } from '../controleAnuncios'
 
-const tam = [2.5, 5, 10]
+const tam = [2, 5, 10]
 
 function produto(over: Partial<ProdutoControle> = {}): ProdutoControle {
   return { id: 'p1', nome: 'Produto', estoque_atual: 5, vende_decant: true, ml_aberto: null, ...over }
@@ -20,7 +20,7 @@ const linha = (p: ProdutoControle, man: Marca[] = [], aut: Marca[] = []) =>
   montarLinhas([p], 'ml', tam, man, aut)[0]
 const todas = [
   marca(),
-  marca({ tipo: 'decant', ml: 2.5 }),
+  marca({ tipo: 'decant', ml: 2 }),
   marca({ tipo: 'decant', ml: 5 }),
   marca({ tipo: 'decant', ml: 10 }),
 ]
@@ -29,7 +29,7 @@ describe('variantesDo', () => {
   it('frasco + decants quando vende decant', () => {
     expect(variantesDo(produto(), tam)).toEqual([
       { tipo: 'frasco', ml: null },
-      { tipo: 'decant', ml: 2.5 },
+      { tipo: 'decant', ml: 2 },
       { tipo: 'decant', ml: 5 },
       { tipo: 'decant', ml: 10 },
     ])
@@ -103,7 +103,7 @@ describe('paraMarcarTodas', () => {
   it('só as vermelhas', () => {
     const l = linha(produto({ estoque_atual: 1 }), [marca()])
     expect(paraMarcarTodas(l)).toEqual([
-      { tipo: 'decant', ml: 2.5 }, { tipo: 'decant', ml: 5 }, { tipo: 'decant', ml: 10 },
+      { tipo: 'decant', ml: 2 }, { tipo: 'decant', ml: 5 }, { tipo: 'decant', ml: 10 },
     ])
   })
 })

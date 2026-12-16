@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { Button, Input, Select } from '@/components/shared/FormControls'
 import { conexaoML, conectarML, desconectarML, type ConexaoML } from '@/lib/apiAnuncios'
 import { apiShopify, type ConexaoShopify, type ResultadoSync } from '@/lib/apiShopify'
+import { TAMANHOS_DECANT } from '@/lib/anuncios'
 import { cn } from '@/lib/utils'
 
 interface Canal { id: string; nome: string; ativo: boolean }
@@ -12,7 +13,6 @@ interface Config {
   ia_ativa: boolean; tamanhos_decant: number[] | null; canal_id: string | null
 }
 
-const TAMANHOS = [2.5, 5, 10]
 const PLACEHOLDERS = '{marca} {nome} {tipo} {volume} {genero} {notas} {familias}'
 const fmtMl = (n: number) => String(n).replace('.', ',')
 const card = 'gold-hairline bg-surface border border-line rounded-xl p-5 flex flex-col gap-4'
@@ -154,7 +154,7 @@ export function AnunciosConfig() {
         <div className="flex flex-col gap-1.5">
           <span className={rotulo}>Tamanhos de decant ativos</span>
           <div className="flex gap-2">
-            {TAMANHOS.map((t) => (
+            {TAMANHOS_DECANT.map((t) => (
               <button key={t} type="button" aria-pressed={tamanhos.includes(t)}
                 onClick={() => { alternar(t); setSalvo(false) }}
                 className={cn('px-3.5 py-1.5 rounded-lg border text-sm cursor-pointer transition-colors',
