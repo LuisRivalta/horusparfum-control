@@ -8,6 +8,7 @@ export interface Transacao {
   categoria: string | null
   created_at: string
   venda_id?: string | null
+  origem?: string | null
 }
 
 export interface Periodo {
@@ -107,7 +108,8 @@ function dataEfetivaTransacao(
   transacao: Transacao,
   vendasPorId: Map<string, VendaFinanceira>
 ): string {
-  if (!transacao.venda_id) {
+  // pagamento de fiado conta no dia em que o dinheiro entrou, não no da venda
+  if (!transacao.venda_id || transacao.origem === 'fiado') {
     return transacao.created_at
   }
 

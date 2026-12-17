@@ -170,9 +170,9 @@ export function FinTransacoes() {
                         decant
                       </span>
                     )}
-                    {t.origem === 'conta' && (
+                    {(t.origem === 'conta' || t.origem === 'fiado') && (
                       <span className="ml-2 inline-flex px-1.5 py-0.5 rounded text-[0.6rem] font-medium bg-surface-2 text-text-2 border border-line align-middle">
-                        conta
+                        {t.origem}
                       </span>
                     )}
                   </td>
@@ -253,6 +253,11 @@ export function FinTransacoes() {
             {excluindoTransacao?.origem === 'conta' && (
               <span className="text-down text-sm">
                 <strong>Atenção:</strong> Isso estornará a parcela vinculada, que voltará a aparecer como em aberto em Contas a pagar/receber.
+              </span>
+            )}
+            {excluindoTransacao?.origem === 'fiado' && (
+              <span className="text-down text-sm">
+                <strong>Atenção:</strong> Isso desfaz este pagamento, e o valor volta a aparecer como devido em Fiados. A venda não é cancelada.
               </span>
             )}
             {(!excluindoTransacao?.origem || excluindoTransacao.origem === 'manual') && (

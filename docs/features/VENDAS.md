@@ -362,6 +362,14 @@ Cancela uma venda existente, revertendo todas as operações.
 - **Excluir uma venda que veio de pedido** deixa o pedido com `venda_id` nulo. Desfazer um pedido já com a venda cancelada só fecha o pedido.
 - Produto de tipo sem decant (Creme, Body splash) não oferece decant nem frasco para abrir.
 
+## Fiados (`/estoque/fiados`)
+
+- Um cartão por pessoa (`agruparFiados` em `lib/fiados.ts` junta pelo nome, sem diferenciar maiúscula nem acento). Dívida = `total_bruto` − transações `origem='fiado'`; não existe saldo guardado.
+- Vermelho = a data combinada passou; amarelo = vence em até 3 dias; verde = o resto ou sem data. Atrasados vêm primeiro.
+- **Recebi** aceita o total ou uma parte e abate da venda mais antiga. No detalhe dá para mudar a data combinada e desfazer um pagamento.
+- **Novo fiado** é o `VendaFormModal` com a chave Fiado ligada (cliente obrigatório; entrada e data opcionais). Venda já registrada vira fiado pelo detalhe, em "Passar para fiado". Pedido da Shopify não vira fiado na confirmação.
+- Caixa: o pagamento conta no dia em que entrou; o custo, a taxa e o frete, no dia da venda.
+
 ## Documentos Relacionados
 
 - [[features/SHOPIFY]] — Pedidos dos canais, reserva e sincronização de estoque

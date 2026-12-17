@@ -99,6 +99,7 @@ function percentual(valor: number, total: number) {
 function origemLabel(origem?: string | null) {
   if (origem === 'venda') return 'Venda'
   if (origem === 'decant') return 'Decant'
+  if (origem === 'fiado') return 'Fiado'
   return origem || 'Manual'
 }
 

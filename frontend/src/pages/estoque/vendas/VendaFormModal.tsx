@@ -11,6 +11,7 @@ import { custoInsumos, listaDoItem, listaEnvio, listasAtivas, somarItens, type I
 import { aplicarDevolucoes, custoPrevistoOrigens, origemParaJson, planejarDecants, totalOrigens, type Devolucao, type Origem } from '@/lib/decantOrigens'
 import { vendeDecant, type TipoProduto } from '@/lib/tipos'
 import { linhasDoPedido, type PedidoCanal } from '@/lib/canais'
+import { chaveNome } from '@/lib/fiados'
 import { InsumosVenda, type GrupoInsumos, type InsumoOpt } from './InsumosVenda'
 
 export interface Canal { id: string; nome: string; taxa_padrao: number; usa_envio: boolean }
@@ -72,6 +73,7 @@ export interface VendaFormModalProps {
   onClose: () => void
   onSaved: () => void
   pedido?: PedidoCanal // create: confirma o pedido do canal (confirmar_pedido_canal)
+  fiado?: boolean // create: abre com a chave Fiado ligada
 }
 
 const SEM_CANAL_SHOPIFY = 'Cadastre o canal "Shopify" em Canais e embalagens para confirmar pedidos'
@@ -88,7 +90,7 @@ const LINHA_VAZIA: LinhaForm = {
   tipo: 'produto', produto_id: '', frasco_id: '', ml: '5', quantidade: '1', preco: '', custo_unitario: '', ...RESET_ITEM,
 }
 
-export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }: VendaFormModalProps) {
+export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido, fiado: fiadoInicial = false }: VendaFormModalProps) {
   const { user } = useAuth()
   const [canais, setCanais] = useState<Canal[]>([])
   const [produtos, setProdutos] = useState<ProdutoOpt[]>([])
@@ -111,6 +113,10 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
   const [taxa, setTaxa] = useState('')
   const [frete, setFrete] = useState('')
   const [vendaNumero, setVendaNumero] = useState<number | null>(null)
+  const [fiado, setFiado] = useState(false)
+  const [entrada, setEntrada] = useState('')
+  const [combinado, setCombinado] = useState('')
+  const [nomes, setNomes] = useState<string[]>([]) // clientes já usados, para o mesmo nome cair no mesmo cartão
   const [linhas, setLinhas] = useState<LinhaForm[]>([{ ...LINHA_VAZIA }])
   const [submitting, setSubmitting] = useState(false)
   const [loadingData, setLoadingData] = useState(false)
@@ -124,6 +130,9 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
     setInsumosEnvio(null)
     setDevolucoes([])
     setLacradosDevolvidos({})
+    setFiado(mode === 'create' && fiadoInicial)
+    setEntrada('')
+    setCombinado('')
 
     const base = Promise.all([
       supabase.from('canais').select('id, nome, taxa_padrao, usa_envio').eq('ativo', true).order('nome'),
@@ -189,6 +198,8 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
         setDataVenda(v.data_venda || '')
         setFormaPagamento(v.forma_pagamento || '')
         setCliente(v.cliente || '')
+        setFiado(!!v.fiado)
+        setCombinado(v.fiado_combinado || '')
         setTaxa(v.taxa_total != null ? String(v.taxa_total) : '')
         setFrete(v.frete != null ? String(v.frete) : '')
 
@@ -284,7 +295,16 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
         setLoadingData(false)
       })
     }
-  }, [open, mode, vendaId, pedido])
+  }, [open, mode, vendaId, pedido, fiadoInicial])
+
+  useEffect(() => {
+    if (!open || !fiado) return
+    supabase.from('vendas').select('cliente').then(({ data }) => {
+      const porChave = new Map(((data as { cliente: string | null }[]) || [])
+        .filter(v => v.cliente?.trim()).map(v => [chaveNome(v.cliente), v.cliente!.trim()]))
+      setNomes([...porChave.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')))
+    })
+  }, [open, fiado])
 
   function setLinha(index: number, patch: Partial<LinhaForm>) {
     setLinhas(prev => prev.map((l, i) => (i === index ? { ...l, ...patch } : l)))
@@ -430,6 +450,10 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
     setErro(null)
     if (pedido && !canais.some(c => c.nome === 'Shopify')) { setErro(SEM_CANAL_SHOPIFY); return }
     if (!canalId) { setErro('Selecione o canal'); return }
+    if (fiado && !cliente.trim()) { setErro('Informe o nome do cliente para vender fiado'); return }
+    if (fiado && mode === 'create' && Number(entrada) > 0 && Number(entrada) >= brutoTotal()) {
+      setErro('A entrada cobre a venda inteira: desligue o Fiado e registre como venda comum'); return
+    }
     const validas = linhas.filter(l =>
       selecionada(l) && Number(l.quantidade) >= 1 && Number(l.preco) >= 0 && l.preco !== ''
     )
@@ -468,7 +492,8 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
     let res: { error: { message: string; code?: string } | null }
 
     if (mode === 'edit' && vendaId) {
-      res = await supabase.rpc('editar_venda', {
+      res = await supabase.rpc(fiado ? 'editar_venda_fiada' : 'editar_venda', {
+        ...(fiado ? { p_combinado: combinado || null } : {}),
         p_venda_id: vendaId,
         p_canal_id: canalId,
         p_data_venda: dataVenda || null,
@@ -484,7 +509,8 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
       })
 
       // só a RPC ausente no schema (PostgREST PGRST202); erro de verdade do Postgres não cai no fallback
-      const isRpcMissing = res.error?.code === 'PGRST202'
+      // (o fallback relança a entrada cheia, então não serve para venda fiada)
+      const isRpcMissing = !fiado && res.error?.code === 'PGRST202'
 
       if (isRpcMissing) {
         try {
@@ -659,8 +685,9 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
         }
       }
     } else {
-      res = await supabase.rpc(pedido ? 'confirmar_pedido_canal' : 'registrar_venda', {
+      res = await supabase.rpc(pedido ? 'confirmar_pedido_canal' : fiado ? 'registrar_venda_fiada' : 'registrar_venda', {
         ...(pedido ? { p_pedido_id: pedido.id } : {}),
+        ...(fiado && !pedido ? { p_combinado: combinado || null, p_entrada: Number(entrada) || 0 } : {}),
         p_canal_id: canalId,
         p_data_venda: dataVenda || null,
         p_forma_pagamento: formaPagamento || null,
@@ -698,7 +725,7 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
 
   const modalTitle = mode === 'edit'
     ? (vendaNumero != null ? `Editar venda #${vendaNumero}` : 'Editar venda')
-    : pedido ? `Confirmar pedido Shopify ${pedido.numero ?? ''}`.trim() : 'Nova venda'
+    : pedido ? `Confirmar pedido Shopify ${pedido.numero ?? ''}`.trim() : fiado ? 'Novo fiado' : 'Nova venda'
 
   return (
     <Modal open={open} onClose={onClose} title={modalTitle} size="lg">
@@ -718,11 +745,27 @@ export function VendaFormModal({ open, mode, vendaId, onClose, onSaved, pedido }
               onChange={(e) => onCanalChange(e.target.value)}
               required
             />
-            <Input label="Cliente (opcional)" value={cliente} onChange={(e) => setCliente(e.target.value)} />
+            <Input label={fiado ? 'Cliente' : 'Cliente (opcional)'} value={cliente} onChange={(e) => setCliente(e.target.value)}
+              list={fiado ? 'clientes-fiado' : undefined} autoComplete="off" />
+            {fiado && <datalist id="clientes-fiado">{nomes.map(n => <option key={n} value={n} />)}</datalist>}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Forma de pagamento" value={formaPagamento} onChange={(e) => setFormaPagamento(e.target.value)} placeholder="Pix, Cartão…" />
+            {mode === 'create' && !pedido && (
+              <label className="flex items-center gap-2 text-sm cursor-pointer sm:self-end sm:pb-2.5">
+                <input type="checkbox" checked={fiado} onChange={(e) => setFiado(e.target.checked)} className="accent-gold w-4 h-4" />
+                Fiado (leva agora e paga depois)
+              </label>
+            )}
           </div>
+          {fiado && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg border border-gold-line bg-gold-dim">
+              {mode === 'create' && (
+                <Input label="Entrada (R$, opcional)" type="number" step="0.01" min="0" value={entrada} onChange={(e) => setEntrada(e.target.value)} />
+              )}
+              <Input label="Combinou pagar em (opcional)" type="date" value={combinado} onChange={(e) => setCombinado(e.target.value)} />
+            </div>
+          )}
 
           {pedido?.alerta && (
             <div className="px-3 py-2.5 rounded-lg bg-down/10 border border-down/30 text-down text-sm">{pedido.alerta}</div>

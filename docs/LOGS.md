@@ -1,3 +1,18 @@
+## 2026-12-17 - Sessão 76: aba Fiados
+
+**Responsável:** Claude + Luis
+
+### O que foi feito
+- O fluxo por Contas a receber não agradou ao sócio. Tela `/estoque/fiados` com um cartão por pessoa: quanto deve, quanto já pagou, itens, data combinada e botão "Recebi" (total ou parte). Abas Em aberto/Quitados, busca, total na rua.
+- `VendaFormModal` com a chave Fiado (entrada e data combinada); `VendaDetalheModal` com "Passar para fiado"; selo na lista de Vendas.
+- Migration `20261217100000_fiados.sql` e check, testados num Postgres local (PGlite).
+- Financeiro: pagamento de fiado conta no dia em que entrou (antes toda transação com `venda_id` usava a data da venda), no painel e no relatório do backend; etiqueta e aviso próprio ao excluir em Transações.
+- Spec e plano em `docs/superpowers/` (`2026-12-17-fiados`).
+
+### Pendente
+- Luis: aplicar a migration no SQL Editor e rodar o check (esperado "fiados ok"); só depois, push da `main`.
+- Passar para fiado as vendas antigas marcadas como "PIX 2x", pelo detalhe da venda.
+
 ## 2026-12-16 - Sessão 75: preço de custo e preço sugerido no detalhe do produto
 
 **Responsável:** Claude + Luis

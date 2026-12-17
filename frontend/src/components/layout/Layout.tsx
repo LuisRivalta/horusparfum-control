@@ -39,6 +39,7 @@ const ADMIN_EMAIL = 'byhorusco@gmail.com'
 const EST_NAV = [
   { id: 'estoque', label: 'Estoque', icon: 'box', path: '/estoque' },
   { id: 'vendas', label: 'Vendas', icon: 'cart', path: '/estoque/vendas' },
+  { id: 'fiados', label: 'Fiados', icon: 'calendar', path: '/estoque/fiados' },
   { id: 'decants', label: 'Decants', icon: 'droplet', path: '/estoque/decants' },
   { id: 'insumos', label: 'Insumos', icon: 'vial', path: '/estoque/insumos' },
   { id: 'cadastros', label: 'Cadastros', icon: 'tag', path: '/estoque/cadastros' },

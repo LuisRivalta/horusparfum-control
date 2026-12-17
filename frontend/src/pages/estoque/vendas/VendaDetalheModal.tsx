@@ -4,6 +4,7 @@ import { Icon } from '@/components/shared/Icon'
 import { Button } from '@/components/shared/FormControls'
 import { Modal } from '@/components/shared/Modal'
 import { formatBRL } from '@/lib/utils'
+import { PassarParaFiado } from '../fiados/PassarParaFiado'
 
 export interface VendaResumo {
   id: string
@@ -12,6 +13,8 @@ export interface VendaResumo {
   total_bruto: number
   total_custo: number
   lucro_bruto: number
+  status?: string
+  fiado?: boolean
 }
 
 interface ItemDetalhe {
@@ -33,9 +36,10 @@ interface Props {
   onClose: () => void
   onEdit?: (venda: VendaResumo) => void
   onDelete?: (venda: VendaResumo) => void
+  onFiado?: () => void // passou a venda para fiado
 }
 
-export function VendaDetalheModal({ venda, onClose, onEdit, onDelete }: Props) {
+export function VendaDetalheModal({ venda, onClose, onEdit, onDelete, onFiado }: Props) {
   const [itens, setItens] = useState<ItemDetalhe[]>([])
   const [loading, setLoading] = useState(false)
 
@@ -101,7 +105,10 @@ export function VendaDetalheModal({ venda, onClose, onEdit, onDelete }: Props) {
                 </div>
               </div>
               {(onEdit || onDelete) && (
-                <div className="flex justify-end gap-2 pt-3 border-t border-line">
+                <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-line">
+                  {onFiado && venda.status === 'concluida' && !venda.fiado && (
+                    <PassarParaFiado key={venda.id} vendaId={venda.id} onFeito={onFiado} />
+                  )}
                   {onEdit && (
                     <Button
                       variant="secondary"

@@ -357,4 +357,56 @@ describe('VendaFormModal', () => {
       tipo: 'decant', produto_id: 'p3', frasco_id: null, ml: 5, origens: [{ abrir_produto_id: 'p3', ml: 5 }],
     })
   })
+
+  describe('fiado', () => {
+    async function novoFiado() {
+      render(<NovaVendaModal open fiado onClose={vi.fn()} onSaved={vi.fn()} />)
+      await waitFor(() => expect(opcoes(screen.getByLabelText('Canal'))).toHaveLength(3))
+      escolher(screen.getByLabelText('Canal'), 'c2')
+      escolher(screen.getByLabelText('Produto'), 'p1')
+      fireEvent.change(screen.getByLabelText('Preço un.'), { target: { value: '200' } })
+    }
+    const registrar = () => fireEvent.click(screen.getByRole('button', { name: /registrar venda/i }))
+
+    it('exige o nome do cliente e recusa entrada que cobre a venda', async () => {
+      await novoFiado()
+      registrar()
+      expect(await screen.findByText(/informe o nome do cliente/i)).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: 'João' } })
+      fireEvent.change(screen.getByLabelText(/^Entrada/), { target: { value: '200' } })
+      registrar()
+      expect(await screen.findByText(/a entrada cobre a venda inteira/i)).toBeInTheDocument()
+      expect(rpc).not.toHaveBeenCalled()
+    })
+
+    it('registra com entrada e data combinada', async () => {
+      await novoFiado()
+      fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: 'João' } })
+      fireEvent.change(screen.getByLabelText(/^Entrada/), { target: { value: '50' } })
+      fireEvent.change(screen.getByLabelText(/^Combinou/), { target: { value: '2026-12-20' } })
+      registrar()
+      await waitFor(() => expect(payload('registrar_venda_fiada')).toMatchObject({
+        p_cliente: 'João', p_entrada: 50, p_combinado: '2026-12-20',
+      }))
+      expect(payload('registrar_venda')).toBeUndefined()
+    })
+
+    it('venda comum não manda nada de fiado', async () => {
+      await novoFiado()
+      fireEvent.click(screen.getByRole('checkbox', { name: /fiado/i }))
+      registrar()
+      await waitFor(() => expect(payload('registrar_venda')).toBeDefined())
+      expect(payload('registrar_venda')).not.toHaveProperty('p_entrada')
+    })
+
+    it('editar venda fiada usa a rpc que mantém os pagamentos, sem o caminho antigo', async () => {
+      db.vendas = [{ ...venda, fiado: true, fiado_combinado: '2026-12-20' }]
+      rpc.mockResolvedValue({ error: { code: 'PGRST202', message: 'função ausente' } })
+      render(<EditarVendaModal open vendaId="v1" onClose={vi.fn()} onSaved={vi.fn()} />)
+      await waitFor(() => expect(screen.getByLabelText(/^Combinou/)).toHaveValue('2026-12-20'))
+      fireEvent.click(screen.getByRole('button', { name: /salvar altera/i }))
+      expect(await screen.findByText('função ausente')).toBeInTheDocument()
+      expect(rpc.mock.calls.map((c) => c[0])).toEqual(['editar_venda_fiada'])
+    })
+  })
 })

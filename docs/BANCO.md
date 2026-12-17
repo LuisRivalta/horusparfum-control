@@ -176,6 +176,8 @@ PostgreSQL hospedado no **Supabase**. Todas as tabelas ficam no schema `public` 
 | lucro_bruto | numeric(12,2) | total_bruto − taxa_total − frete − total_custo |
 | responsavel | text | Nome do usuário |
 | observacao | text | Observação livre (opcional) |
+| fiado | boolean | Venda fiada: só os pagamentos entram no caixa. Default false |
+| fiado_combinado | date | Dia em que a pessoa combinou pagar (opcional) |
 | status | text | "concluida" ou "cancelada" |
 | created_at | timestamptz | — |
 
@@ -210,7 +212,7 @@ PostgreSQL hospedado no **Supabase**. Todas as tabelas ficam no schema `public` 
 | forma_pagamento | text | "Pix", "Cartão", "Boleto", "Transferência" |
 | responsavel | text | Nome do usuário |
 | venda_id | uuid (FK → vendas) | Venda de origem (nullable; preenchido por RPCs de venda) |
-| origem | text | `"manual"` (padrão), `"venda"` (gerado pela RPC `registrar_venda`), `"decant"` (gerado pela RPC `registrar_consumo_decant` para consumo não-faturável) ou `"conta"` (gerado pela RPC `baixar_parcela`) |
+| origem | text | `"manual"` (padrão), `"venda"` (gerado pela RPC `registrar_venda`), `"decant"` (gerado pela RPC `registrar_consumo_decant` para consumo não-faturável), `"conta"` (gerado pela RPC `baixar_parcela`) ou `"fiado"` (pagamento de venda fiada; conta no dia do `created_at`, não no da venda) |
 | conta_parcela_id | uuid (FK → conta_parcelas) | Parcela de origem (nullable; preenchido por `baixar_parcela`) |
 | created_at | timestamptz | — |
 
@@ -397,6 +399,9 @@ Lógica de negócio atômica em PL/pgSQL, chamada via `supabase.rpc(...)`. Cada 
 | `registrar_entrada(p_produto_id, p_qtd, p_motivo, p_responsavel)` | Entrada manual de estoque + ledger | 20260616_registrar_entrada |
 | `registrar_venda(p_canal_id, p_data_venda, p_forma_pagamento, p_cliente, p_taxa_total, p_frete, p_responsavel, p_observacao, p_itens)` | Baixa estoque (produto/decant), grava `vendas`/`venda_itens` com snapshot de custo e rateio de taxa/frete, lança receita/taxa/frete em `transacoes`. Retorna `{id, numero}` | 20260616_vendas |
 | `cancelar_venda(p_venda_id)` | Estorno completo: devolve estoque/ml, apaga decant, remove `transacoes` da venda, marca `status='cancelada'` | 20260616_vendas |
+| `registrar_venda_fiada(…, p_combinado, p_entrada)` / `editar_venda_fiada(p_venda_id, …, p_combinado)` | Iguais às de venda comum, mas sem lançar a entrada cheia; a edição mantém os pagamentos e recusa total menor que o já pago | 20261217100000_fiados |
+| `marcar_fiado(p_venda_id, p_combinado, p_pago, p_responsavel)` | Passa uma venda comum para fiado: tira a entrada cheia e lança só o que já foi pago | 20261217100000_fiados |
+| `receber_fiado(p_venda_ids, p_valor, p_forma, p_data, p_responsavel)` | Lança o pagamento abatendo da venda mais antiga para a mais nova; recusa valor maior que a dívida e data futura | 20261217100000_fiados |
 | `registrar_consumo_decant(p_frasco_id, p_ml, p_classificacao, p_custo_embalagem, p_responsavel)` | Consumo não-faturável: baixa ml do frasco, grava decant com custo (perfume + embalagem, exceto perda), lança despesa em `transacoes` (`origem='decant'`). Retorna `{id, custo, esgotado}` | 20260617_consumo_decant |
 | `acertar_estoque_insumo(p_insumo_id, p_saldo_contado, p_responsavel)` | Ajusta o saldo do insumo à contagem e grava `perda`/`acerto` | 20261116100000_insumos_schema |
 | `registrar_compra_insumo(p_insumo_id, p_qtd, p_valor_total, p_saldo_contado, p_forma_pagamento, p_responsavel)` | Acerto opcional, entrada, custo médio e despesa em `transacoes` (`origem='insumo'`) | 20261116100000_insumos_schema |
@@ -434,3 +439,5 @@ Migração de consumo de decant não-faturável: `supabase/migrations/20260617_c
 Migração de marcas: `supabase/migrations/20260630_marcas_produtos.sql` (tabela `marcas`, coluna nullable `produtos.marca_id`, índice e RLS para `authenticated`). Aplicar manualmente no Supabase SQL Editor.
 
 Migração de frete em pedidos: supabase/migrations/20260702142406_frete_pedidos.sql (coluna pedidos.frete com default 0 e check não negativo). Aplicar manualmente no Supabase SQL Editor.
+
+Migração de fiados: `supabase/migrations/20261217100000_fiados.sql` (colunas `vendas.fiado` e `vendas.fiado_combinado`, `transacoes.origem='fiado'`, RPCs de fiado e `cancelar_venda`). Check: `supabase/checks/20261217100000_fiados_check.sql`. Aplicar manualmente no Supabase SQL Editor **antes** de publicar o frontend, que lê as colunas novas em Vendas.

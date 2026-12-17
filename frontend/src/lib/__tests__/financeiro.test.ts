@@ -135,6 +135,13 @@ describe('resumoPeriodo', () => {
       lucro: -30,
     })
   })
+
+  it('pagamento de fiado conta no dia em que entrou, não no da venda', () => {
+    const transacoes = [tx({ venda_id: 'v1', origem: 'fiado', tipo: 'entrada', valor: 500, created_at: '2026-07-05T12:00:00' })]
+    const vendas = [{ id: 'v1', data_venda: '2026-06-10', status: 'concluida' as const, total_custo: 120 }]
+    expect(resumoPeriodo(transacoes, periodo, vendas).receita).toBe(0)
+    expect(resumoPeriodo(transacoes, periodoMes(2026, 6), vendas).receita).toBe(500)
+  })
 })
 
 describe('agruparPorCategoria', () => {

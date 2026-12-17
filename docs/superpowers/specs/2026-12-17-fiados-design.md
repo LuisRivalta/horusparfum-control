@@ -1,6 +1,6 @@
 # Fiados: um cartão por pessoa
 
-Data: 2026-12-17. Status: aguardando aprovação do Luis.
+Data: 2026-12-17. Status: aprovado pelo Luis e construído.
 
 ## Para quê
 

@@ -1,3 +1,14 @@
+# [CLAUDE-CODE-AUDIT]
+# ID                 : 20261217-074321-ff88
+# Tipo de item       : Script Python
+# Autores            : luisgfr; MS125; Claude Code
+# Titulo             : Relatorio financeiro do Horus
+# Assunto            : Monta o relatorio financeiro por periodo
+# Origem             : solicitacao do usuario
+# Motivo             : Pagamento de fiado caia no mes da venda em vez do mes em que o dinheiro entrou; ajuste final de espacamento na mesma linha.
+# Ultima modificacao : 2026-12-17 07:43:21
+# Registro           : C:\Users\luisgfr\biblioteca-claude\logs\claude-auditoria.log
+# [/CLAUDE-CODE-AUDIT]
 from datetime import datetime, time, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
@@ -37,7 +48,8 @@ def _data_efetiva(
     row: dict[str, Any],
     vendas_por_id: dict[str, dict[str, Any]],
 ) -> datetime:
-    venda_id = row.get("venda_id")
+    # pagamento de fiado conta no dia em que o dinheiro entrou, nao no da venda
+    venda_id = None if row.get("origem") == "fiado" else row.get("venda_id")
     venda = vendas_por_id.get(str(venda_id)) if venda_id else None
     return _data_venda(venda) if venda else _created_at(row)
 
@@ -54,6 +66,8 @@ def origem_label(origem: str | None) -> str:
         return "Venda"
     if origem == "decant":
         return "Decant"
+    if origem == "fiado":
+        return "Fiado"
     return "Manual"
 
 
@@ -120,7 +134,7 @@ def montar_relatorio_financeiro(
         label = origem_label(row.get("origem"))
         origens[label] = origens.get(label, 0) + 1
 
-    origem_ordem = {"Manual": 0, "Venda": 1, "Decant": 2}
+    origem_ordem = {"Manual": 0, "Venda": 1, "Decant": 2, "Fiado": 3}
     maiores_receitas = sorted(
         [row for row in no_periodo if row.get("tipo") == "entrada"],
         key=lambda row: _money(row.get("valor")),

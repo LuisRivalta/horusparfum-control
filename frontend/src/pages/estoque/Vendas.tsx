@@ -5,6 +5,7 @@ import { Icon } from '@/components/shared/Icon'
 import { Button } from '@/components/shared/FormControls'
 import { Modal } from '@/components/shared/Modal'
 import { cn, formatBRL } from '@/lib/utils'
+import { saldoVenda } from '@/lib/fiados'
 import { NovaVendaModal } from './vendas/NovaVendaModal'
 import { EditarVendaModal } from './vendas/EditarVendaModal'
 import { VendaDetalheModal } from './vendas/VendaDetalheModal'
@@ -23,6 +24,9 @@ export interface VendaRow {
   canal_id: string
   canais: { nome: string } | null
   venda_itens: { id: string }[]
+  cliente?: string | null
+  fiado?: boolean
+  transacoes?: { valor: number; origem: string }[]
 }
 
 const STATUS_BADGE: Record<VendaRow['status'], { label: string; cls: string }> = {
@@ -79,7 +83,7 @@ export function EstVendas() {
     setLoading(true)
     const { data, error } = await supabase
       .from('vendas')
-      .select('id, numero, titulo, status, data_venda, total_bruto, total_custo, lucro_bruto, canal_id, canais(nome), venda_itens(id)')
+      .select('id, numero, titulo, status, data_venda, total_bruto, total_custo, lucro_bruto, canal_id, cliente, fiado, canais(nome), venda_itens(id), transacoes(valor, origem)')
       .order('created_at', { ascending: false })
     if (error) console.error('Erro ao carregar vendas:', error)
     setVendas((data as unknown as VendaRow[]) || [])
@@ -213,7 +217,8 @@ export function EstVendas() {
                 ) : (
                   vendas.map((v) => {
                     const badge = STATUS_BADGE[v.status]
-                    const roiV = v.total_custo > 0 ? v.lucro_bruto / v.total_custo : null
+                    const { falta } = saldoVenda({ total_bruto: v.total_bruto, transacoes: v.transacoes ?? [] })
+                    const roiV =v.total_custo > 0 ? v.lucro_bruto / v.total_custo : null
                     return (
                       <tr
                         key={v.id}
@@ -235,6 +240,11 @@ export function EstVendas() {
                           <span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${badge.cls}`}>
                             {badge.label}
                           </span>
+                          {v.fiado && v.status === 'concluida' && (
+                            <span className="ml-1.5 inline-flex px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap bg-gold-dim text-gold">
+                              Fiado · {falta > 0 ? `falta ${formatBRL(falta)}` : 'pago'}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1">
@@ -285,6 +295,7 @@ export function EstVendas() {
           <VendaDetalheModal
             venda={detalhe}
             onClose={() => setDetalhe(null)}
+            onFiado={() => { setDetalhe(null); fetchData() }}
             onEdit={(v) => {
               setDetalhe(null)
               setEditando(v as VendaRow)

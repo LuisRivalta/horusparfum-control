@@ -21,6 +21,7 @@ import { EstDivergencias } from '@/pages/estoque/Divergencias'
 import { EstDecants } from '@/pages/estoque/Decants'
 import { EstInsumos } from '@/pages/estoque/Insumos'
 import { EstVendas } from '@/pages/estoque/Vendas'
+import { EstFiados } from '@/pages/estoque/Fiados'
 import { VendasConfig } from '@/pages/estoque/vendas/VendasConfig'
 import { Cadastros } from '@/pages/estoque/Cadastros'
 import { PedidosLayout } from '@/pages/estoque/PedidosLayout'
@@ -50,6 +51,7 @@ export function App() {
         <Route path="/estoque" element={<EstEstoque />} />
         <Route path="/estoque/vendas" element={<EstVendas />} />
         <Route path="/estoque/vendas/config" element={<VendasConfig />} />
+        <Route path="/estoque/fiados" element={<EstFiados />} />
         <Route path="/estoque/cadastros" element={<Cadastros />}>
           <Route index element={<Navigate to="/estoque/cadastros/produtos" replace />} />
           <Route path="produtos" element={<EstProdutos />} />

@@ -1,3 +1,14 @@
+# [CLAUDE-CODE-AUDIT]
+# ID                 : 20261217-073822-ab76
+# Tipo de item       : Script Python
+# Autores            : luisgfr; MS125; Claude Code
+# Titulo             : test_financeiro_relatorios.py
+# Assunto            : 
+# Origem             : iniciativa do Claude
+# Motivo             : Garantir por teste que o pagamento de fiado conta no mes do recebimento.
+# Ultima modificacao : 2026-12-17 07:38:22
+# Registro           : C:\Users\luisgfr\biblioteca-claude\logs\claude-auditoria.log
+# [/CLAUDE-CODE-AUDIT]
 import unittest
 
 from app.services.financeiro_relatorios import (
@@ -39,6 +50,24 @@ class RelatorioFinanceiroTest(unittest.TestCase):
         self.assertEqual(relatorio["resumo"]["lucro"], 60.00)
         self.assertEqual(relatorio["resumo"]["saldo_historico"], 100.00)
         self.assertEqual([t["descricao"] for t in relatorio["transacoes"]], ["Venda retroativa"])
+
+    def test_pagamento_de_fiado_conta_no_dia_em_que_entrou(self):
+        transacoes = [
+            {"id": "pago", "descricao": "Fiado", "tipo": "entrada", "valor": "100.00", "origem": "fiado", "venda_id": "v1", "created_at": "2026-08-02T12:00:00+00:00"},
+        ]
+        vendas = [{"id": "v1", "data_venda": "2026-07-10", "status": "concluida", "total_custo": "40.00"}]
+        julho = montar_relatorio_financeiro(
+            transacoes, parse_iso_datetime("2026-07-01T00:00:00-03:00"),
+            parse_iso_datetime("2026-07-31T23:59:59-03:00"), vendas,
+        )
+        agosto = montar_relatorio_financeiro(
+            transacoes, parse_iso_datetime("2026-08-01T00:00:00-03:00"),
+            parse_iso_datetime("2026-08-31T23:59:59-03:00"), vendas,
+        )
+        self.assertEqual(julho["resumo"]["receita"], 0)
+        self.assertEqual(agosto["resumo"]["receita"], 100.00)
+        self.assertEqual(agosto["origens"], [{"origem": "Fiado", "qtd": 1}])
+
     def test_monta_relatorio_por_periodo_com_decimal_e_saldo_historico(self):
         transacoes = [
             {
